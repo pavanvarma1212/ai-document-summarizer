@@ -4,12 +4,26 @@ import requests
 import streamlit as st
 
 
+def get_ocr_api_key():
+    # First check Streamlit Cloud Secrets
+    try:
+        api_key = st.secrets.get("OCR_SPACE_API_KEY")
+        if api_key:
+            return api_key
+    except Exception:
+        pass
+
+    # Then check local .env environment variable
+    return os.getenv("OCR_SPACE_API_KEY")
+
+
 def extract_text_from_image(image_file):
-    api_key = os.getenv("OCR_SPACE_API_KEY")
+    api_key = get_ocr_api_key()
 
     if not api_key:
         raise ValueError(
-            "OCR API key is missing. Check your .env file."
+            "OCR API key is missing. Add OCR_SPACE_API_KEY "
+            "to Streamlit Cloud Secrets or your local .env file."
         )
 
     response = requests.post(
@@ -38,6 +52,7 @@ def extract_text_from_image(image_file):
         )
 
     parsed_results = result.get("ParsedResults", [])
+
     text = "\n".join(
         item.get("ParsedText", "")
         for item in parsed_results
